@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+runs/
+.DS_Store
+venv/
+build/
+dist/
+*.spec
+out/
+build.log
+*.icns
+.venv/

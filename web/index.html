@@ -1,0 +1,206 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Name Game</title>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="topSpacer"></div>
+        <div class="logoBadge">
+          <img
+            class="logoImage"
+            src="../images/NameGameQuizLogo.png"
+            alt="Name Game Quiz"
+          />
+        </div>
+        <div class="hud hidden" id="hud">
+          <div class="pill">progress <span id="progress">0/0</span></div>
+          <div class="pill">correct <span id="correct">0</span></div>
+        </div>
+      </header>
+
+      <main class="game">
+        <section class="stage">
+          <div id="homeView">
+            <div class="homeHeader">
+              <div>
+                <div class="promptTitle">Classes</div>
+                <div class="promptSub">Pick a class or process a new one</div>
+              </div>
+              <button id="settingsBtn" class="gearBtn" aria-label="Settings">
+                <img src="../images/gear.png" alt="" />
+              </button>
+            </div>
+            <button id="createClassBtn" class="primaryBtn">
+              Create / Process a class
+            </button>
+
+            <div id="classList" class="classList"></div>
+          </div>
+
+          <div id="processView" class="hidden">
+            <div class="promptTitle">Create / Process a class</div>
+            <div class="promptSub">
+              Select the PDF first, then confirm the class name
+            </div>
+
+            <div class="instructions">
+              <button id="instructionsToggle" class="instructionsToggle">
+                <span>How do I get my classlist pdf from KAMAR?</span>
+                <span class="chevron" aria-hidden="true">▾</span>
+              </button>
+              <div id="instructionsDrawer" class="instructionsDrawer hidden">
+                <ol class="instructionList">
+                <li>
+                  In Kamar, go to <b>Teachers &gt; Details</b>.
+                  <img
+                    src="instructions/step_1.png"
+                    alt="Kamar Teachers Details"
+                  />
+                </li>
+                <li>
+                  Click the <b>Class Lists</b> tab.
+                  <img
+                    src="instructions/step_2.png"
+                    alt="Kamar Class Lists tab"
+                  />
+                </li>
+                <li>
+                  Click the name of the desired class.
+                  <img
+                    src="instructions/step_3.png"
+                    alt="Kamar class list selection"
+                  />
+                </li>
+                <li>
+                  Click <b>Actions &gt; Photos (Small, Medium, Large, or Extra
+                  Large)</b>.
+                  <img
+                    src="instructions/step_4.png"
+                    alt="Kamar Actions Photos Medium"
+                  />
+                </li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="formRow">
+              <input
+                id="pdfInput"
+                type="file"
+                accept="application/pdf"
+                class="fileInput"
+              />
+              <label
+                for="pdfInput"
+                id="fileBtn"
+                class="primaryBtn wideBtn fileBtn"
+                >Choose File</label
+              >
+              <div id="fileName" class="fileName">No file chosen</div>
+            </div>
+
+            <div id="classNameSection" class="hidden">
+              <div class="nameLabel">Name this class</div>
+              <div id="classInfoPreview" class="classInfoPreview hidden">
+                <div class="classInfoTitle">Detected</div>
+                <div class="classInfoLine">
+                  <span id="classInfoClass" data-label="Class"></span>
+                  <span id="classInfoTeacher" data-label="Teacher"></span>
+                  <span id="classInfoYear" data-label="Year"></span>
+                </div>
+              </div>
+              <input
+                id="classNameInput"
+                class="inputField"
+                type="text"
+                placeholder="Class name"
+              />
+              <button id="processBtn" class="wideBtn" disabled>
+                Create quiz
+              </button>
+              <button id="startBtn" class="wideBtn" disabled>Start</button>
+            </div>
+
+            <button id="backToHomeFromProcess" class="homeBtn">Home</button>
+            <div class="toast" id="processToast"></div>
+            <div class="localNotice">
+              This file stays on your machine the entire time. Student names and
+              photos are processed locally and never sent anywhere.
+            </div>
+          </div>
+
+          <div id="modeView" class="hidden">
+            <div class="promptTitle">Choose quiz type</div>
+            <div class="promptSub">Pick how you want to practice</div>
+
+            <div class="modeButtons">
+              <button id="modePhotoName" class="modeBtn">
+                <div class="modeMain">Photo → Name</div>
+                <div class="modeSub">See a photo, pick the name</div>
+              </button>
+              <button id="modeNamePhoto" class="modeBtn">
+                <div class="modeMain">Name → Photo</div>
+                <div class="modeSub">See a name, pick the photo</div>
+              </button>
+            </div>
+            <button id="backToHomeFromMode" class="homeBtn">Home</button>
+          </div>
+
+          <div id="quizView" class="hidden">
+            <div id="quizClassName" class="quizClassName hidden"></div>
+            <div class="photoFrame" id="photoFrame">
+              <img id="photo" alt="student" />
+            </div>
+
+            <div class="prompt">
+              <div class="promptTitle" id="promptTitle">Who is this</div>
+              <div class="promptSub" id="promptSub">tap the right name</div>
+              <div class="nameTarget hidden" id="nameTarget"></div>
+            </div>
+
+            <div class="answers" id="answers"></div>
+            <div class="toast" id="toast"></div>
+            <button id="quizBackBtn" class="homeBtn quizBottomLeft">
+              Home
+            </button>
+          </div>
+
+          <div id="endView" class="end hidden">
+            <div id="confettiContainer" class="confettiContainer hidden"></div>
+            <div class="endTitle">Results</div>
+            <div class="endStats" id="endStats"></div>
+            <div class="endList" id="endList"></div>
+            <button id="restartBtn" class="restart primaryBtn">Go again</button>
+            <button id="endHomeBtn" class="homeBtn">Home</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="modalOverlay" class="modalOverlay hidden" aria-hidden="true">
+      <div
+        class="modalCard"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modalTitle"
+      >
+        <div class="modalTitle" id="modalTitle"></div>
+        <div class="modalBody" id="modalBody"></div>
+        <div class="modalActions">
+          <button id="modalCancelBtn" class="smallBtn">Cancel</button>
+          <button id="modalConfirmBtn" class="smallBtn dangerBtn">
+            Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
