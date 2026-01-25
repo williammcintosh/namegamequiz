@@ -49,6 +49,12 @@ body {
 .topSpacer {
   height: 1px;
 }
+.logoStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
 .logoBadge {
   justify-self: center;
   width: 140px;
@@ -68,10 +74,11 @@ body {
 .hud {
   justify-self: end;
 }
-.logo {
+.logoTitle {
   font-weight: 900;
-  letter-spacing: 0.5px;
-  font-size: 22px;
+  letter-spacing: 0.6px;
+  font-size: 28px;
+  color: #1e293b;
 }
 .hud {
   display: flex;
@@ -148,10 +155,25 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.homeHeaderActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.aboutBtn {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  background: #ffffff;
+  border: 1px solid var(--stroke);
+  box-shadow: 0 10px 20px #00000010;
 }
 .homeClassesTitle {
-  margin-top: 14px;
+  margin-top: 8px;
   padding-top: 6px;
 }
 .gearBtn {
@@ -438,6 +460,39 @@ body {
   color: #ffffff;
   border-color: #ef444455;
   box-shadow: 0 10px 20px #ef444433;
+}
+.aboutIntro {
+  color: var(--muted);
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.aboutMeta {
+  display: grid;
+  gap: 6px;
+  font-weight: 800;
+}
+.aboutLinks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.aboutLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd5f5;
+  background: #f8fafc;
+  color: #1e293b;
+  text-decoration: none;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+.aboutLink:hover {
+  background: #eef2ff;
+  border-color: #a5b4fc;
 }
 .settingsRow {
   display: grid;

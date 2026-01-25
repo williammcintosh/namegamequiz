@@ -12,7 +12,7 @@ import pdf_parser as core
 from parse_class_info import extract_class_info
 
 
-APP_NAME = "NameGameQuiz"
+APP_NAME = "Class Quiz"
 
 
 def safe(s: str) -> str:

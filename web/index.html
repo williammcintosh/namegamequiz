@@ -4,18 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="stylesheet" href="styles.css" />
-    <title>Name Game</title>
+    <title>Class Quiz</title>
   </head>
   <body>
     <div class="wrap">
       <header class="top">
         <div class="topSpacer"></div>
-        <div class="logoBadge">
-          <img
-            class="logoImage"
-            src="../images/NameGameQuizLogo.png"
-            alt="Name Game Quiz"
-          />
+        <div class="logoStack">
+          <div class="logoBadge">
+            <img
+              class="logoImage"
+              src="../images/NameGameQuizLogo.png"
+              alt="Class Quiz"
+            />
+          </div>
+          <div class="logoTitle">Class Quiz</div>
         </div>
         <div class="hud hidden" id="hud">
           <div class="pill">progress <span id="progress">0/0</span></div>
@@ -27,14 +30,16 @@
         <section class="stage">
           <div id="homeView">
             <div class="homeHeader">
-              <div></div>
-              <button id="settingsBtn" class="gearBtn" aria-label="Settings">
-                <img src="../images/gear.png" alt="" />
+              <button id="createClassBtn" class="primaryBtn">
+                Create / Process a class
               </button>
+              <div class="homeHeaderActions">
+                <button id="aboutBtn" class="aboutBtn smallBtn">About</button>
+                <button id="settingsBtn" class="gearBtn" aria-label="Settings">
+                  <img src="../images/gear.png" alt="" />
+                </button>
+              </div>
             </div>
-            <button id="createClassBtn" class="primaryBtn">
-              Create / Process a class
-            </button>
             <div class="promptTitle homeClassesTitle">Classes</div>
 
             <div id="classList" class="classList"></div>
@@ -42,9 +47,6 @@
 
           <div id="processView" class="hidden">
             <div class="promptTitle">Create / Process a class</div>
-            <div class="promptSub">
-              Select the PDF first, then confirm the class name
-            </div>
 
             <div class="instructions">
               <button id="instructionsToggle" class="instructionsToggle">

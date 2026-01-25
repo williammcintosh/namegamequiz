@@ -98,6 +98,7 @@ const modalBody = document.getElementById('modalBody');
 const modalCancelBtn = document.getElementById('modalCancelBtn');
 const modalConfirmBtn = document.getElementById('modalConfirmBtn');
 const settingsBtn = document.getElementById('settingsBtn');
+const aboutBtn = document.getElementById('aboutBtn');
 
 let lock = false;
 let processReady = false;
@@ -287,7 +288,8 @@ async function showQuestion() {
     answersEl.classList.remove('photoGrid');
     promptTitleEl.textContent = '\u00A0';
     promptSubEl.textContent = '\u00A0';
-    if (quizClassNameEl) quizClassNameEl.classList.toggle('hidden', !activeClassName);
+    if (quizClassNameEl)
+      quizClassNameEl.classList.toggle('hidden', !activeClassName);
     photoEl.src = res.imagePath || current.photo_path || '';
 
     options.forEach((opt) => {
@@ -629,6 +631,8 @@ function renderClasses() {
 function openConfirmModal({ title, body, confirmText, danger, onConfirm }) {
   pendingAction = { onConfirm };
   modalTitle.textContent = title || '';
+  modalConfirmBtn.classList.remove('hidden');
+  modalCancelBtn.classList.remove('hidden');
   if (typeof body === 'string') {
     modalBody.textContent = body || '';
   } else {
@@ -686,6 +690,8 @@ function openRenameModal(classItem) {
 
 function openSettingsModal() {
   modalTitle.textContent = 'Settings';
+  modalConfirmBtn.classList.remove('hidden');
+  modalCancelBtn.classList.remove('hidden');
   modalBody.innerHTML = `
     <div class="settingsRow">
       <div>How many names listed per photo?</div>
@@ -756,6 +762,32 @@ function openSettingsModal() {
   modalConfirmBtn.focus();
 }
 
+function openAboutModal() {
+  modalTitle.textContent = 'About the developer';
+  modalBody.innerHTML = `
+    <div class="aboutIntro">
+      Thanks for using Class Quiz. This tool was built to help teachers turn
+      class lists into friendly, fast practice quizzes.
+    </div>
+    <div class="aboutMeta">
+      <div>Developer: <strong>Will McIntosh</strong></div>
+      <div>Location: <strong>Auckland, NZ</strong></div>
+      <div>Contact: <strong>will@wmm.co.nz</strong></div>
+    </div>
+    <div class="aboutLinks">
+      <a class="aboutLink" href="classquiz.co.nz/about.html">About</a>
+      <a class="aboutLink" href="classquiz.co.nz/privacy.html">Privacy</a>
+      <a class="aboutLink" href="classquiz.co.nz/terms.html">Terms</a>
+    </div>
+  `;
+  modalConfirmBtn.classList.add('hidden');
+  modalCancelBtn.textContent = 'Close';
+  lastFocusedEl = document.activeElement;
+  modalOverlay.classList.remove('hidden');
+  modalOverlay.setAttribute('aria-hidden', 'false');
+  modalCancelBtn.focus();
+}
+
 function closeModal() {
   modalOverlay.classList.add('hidden');
   modalOverlay.setAttribute('aria-hidden', 'true');
@@ -801,7 +833,14 @@ async function playClass(classId, options = {}) {
 async function postResults(accuracy, total, correct, modeValue) {
   if (!activeClassId) return;
   try {
-    await callBridge('postResults', activeClassId, accuracy, total, correct, modeValue);
+    await callBridge(
+      'postResults',
+      activeClassId,
+      accuracy,
+      total,
+      correct,
+      modeValue,
+    );
   } catch (e) {
     return;
   } finally {
@@ -925,14 +964,20 @@ async function init() {
       setProcessToast('action failed', 'bad');
     } finally {
       closeModal();
-  }
-};
-
-if (settingsBtn) {
-  settingsBtn.onclick = () => {
-    openSettingsModal();
+    }
   };
-}
+
+  if (settingsBtn) {
+    settingsBtn.onclick = () => {
+      openSettingsModal();
+    };
+  }
+
+  if (aboutBtn) {
+    aboutBtn.onclick = () => {
+      openAboutModal();
+    };
+  }
 
   processBtn.onclick = async () => {
     const className = classNameInput.value.trim();
@@ -953,7 +998,11 @@ if (settingsBtn) {
     startBtn.classList.remove('primaryBtn');
 
     try {
-      const data = await callBridge('loadClassWithName', selectedPdfPath, className);
+      const data = await callBridge(
+        'loadClassWithName',
+        selectedPdfPath,
+        className,
+      );
       if (data?.error) throw new Error(data.error || 'processing failed');
 
       activeClassId = data.class_id;
@@ -1044,9 +1093,7 @@ if (settingsBtn) {
 
     try {
       const data = await callBridge('suggestName', selectedPdfPath);
-      const suggestion =
-        (data?.suggestion || '').trim() ||
-        fallback;
+      const suggestion = (data?.suggestion || '').trim() || fallback;
       classNameInput.value = suggestion;
       setClassInfoPreview();
       classNameSection.classList.remove('hidden');

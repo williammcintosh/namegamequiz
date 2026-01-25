@@ -19,7 +19,7 @@ def main():
     app = QApplication(sys.argv)
 
     window = QMainWindow()
-    window.setWindowTitle("NameGameQuiz")
+    window.setWindowTitle("Class Quiz")
     window.resize(1200, 800)
 
     view = QWebEngineView(window)
