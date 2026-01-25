@@ -67,6 +67,13 @@ def students_with_paths(students: list[dict], photos_dir: Path) -> list[dict]:
     return students
 
 
+def read_wrong_ids(path: Path) -> list[str]:
+    data = read_json(path, [])
+    if not isinstance(data, list):
+        return []
+    return [str(item) for item in data if item]
+
+
 class Bridge(QObject):
     def __init__(self):
         super().__init__()
@@ -197,12 +204,20 @@ class Bridge(QObject):
             meta = read_json(class_dir / "meta.json", None)
             if not meta:
                 continue
+            data_dir = class_dir / "data"
+            results_path = class_dir / "results.json"
+            wrong_path = data_dir / "wrong.json"
+            results = read_json(results_path, [])
+            has_results = isinstance(results, list) and len(results) > 0
+            wrong_ids = read_wrong_ids(wrong_path)
             items.append(
                 {
                     "class_id": meta.get("class_id"),
                     "class_name": meta.get("class_name"),
                     "student_count": meta.get("student_count", 0),
                     "best_accuracy": meta.get("best_accuracy", 0),
+                    "has_results": has_results,
+                    "wrong_count": len(wrong_ids),
                 }
             )
         items.sort(key=lambda c: (c.get("class_name") or "").lower())
@@ -223,6 +238,27 @@ class Bridge(QObject):
         return students
 
     @Slot(str, result="QVariant")
+    def getWrongIds(self, classId: str):
+        if not classId:
+            return []
+        wrong_path = self.classes_dir / classId / "data" / "wrong.json"
+        return read_wrong_ids(wrong_path)
+
+    @Slot(str, "QVariant", result="QVariant")
+    def saveWrong(self, classId: str, wrongIds):
+        if not classId:
+            return {"ok": False}
+        class_dir = self.classes_dir / classId
+        if not class_dir.exists():
+            return {"ok": False}
+        data_dir = class_dir / "data"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        wrong_path = data_dir / "wrong.json"
+        ids = [str(item) for item in (wrongIds or []) if item]
+        write_json(wrong_path, ids)
+        return {"ok": True, "count": len(ids)}
+
+    @Slot(str, result="QVariant")
     def deleteClass(self, classId: str):
         if not classId:
             return {"ok": False}
@@ -237,9 +273,40 @@ class Bridge(QObject):
         class_dir.rmdir()
         return {"ok": True}
 
+    @Slot(str, str, result="QVariant")
+    def renameClass(self, classId: str, newName: str):
+        if not classId:
+            return {"ok": False}
+        class_dir = self.classes_dir / classId
+        if not class_dir.exists():
+            return {"ok": False}
+        meta_path = class_dir / "meta.json"
+        meta = read_json(meta_path, None)
+        if not meta:
+            return {"ok": False}
+        name = (newName or "").strip()
+        if not name:
+            return {"ok": False, "error": "name required"}
+        meta["class_name"] = name
+        meta["updated_at"] = now_iso()
+        write_json(meta_path, meta)
+        return {"ok": True}
+
     @Slot(result="QVariant")
     def resetQuiz(self):
         self.order = list(self.students or [])
+        random.shuffle(self.order)
+        self.index = 0
+        self.correct = 0
+        self.attempts = 0
+        return {"ok": True, "total": len(self.order)}
+
+    @Slot("QVariant", result="QVariant")
+    def resetQuizWithIds(self, studentIds):
+        ids = {str(item) for item in (studentIds or []) if item}
+        if not ids:
+            return self.resetQuiz()
+        self.order = [s for s in (self.students or []) if str(s.get("student_id")) in ids]
         random.shuffle(self.order)
         self.index = 0
         self.correct = 0

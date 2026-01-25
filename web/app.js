@@ -10,6 +10,9 @@ let activeClassId = null;
 let classes = [];
 let activeClassName = '';
 let namesPerPhoto = 4;
+let photosPerName = 4;
+let quizFilter = 'full';
+let quizWrongIds = [];
 
 const MODE = {
   PHOTO_TO_NAME: 'PHOTO_TO_NAME',
@@ -60,10 +63,6 @@ const processToast = document.getElementById('processToast');
 const backToHomeFromProcess = document.getElementById('backToHomeFromProcess');
 const classNameSection = document.getElementById('classNameSection');
 const logoBadge = document.querySelector('.logoBadge');
-const classInfoPreview = document.getElementById('classInfoPreview');
-const classInfoClass = document.getElementById('classInfoClass');
-const classInfoTeacher = document.getElementById('classInfoTeacher');
-const classInfoYear = document.getElementById('classInfoYear');
 const instructionsToggle = document.getElementById('instructionsToggle');
 const instructionsDrawer = document.getElementById('instructionsDrawer');
 
@@ -116,25 +115,45 @@ function fullName(s) {
   return `${s.first_name} ${s.last_name}`.trim();
 }
 
-function setClassInfoPreview(parts) {
-  const className = (parts?.class_name || '').trim();
-  const teacherCode = (parts?.teacher_code || '').trim();
-  const year = (parts?.year || '').trim();
-  const hasAny = className || teacherCode || year;
+const POSITIVE_AFFIRMATIONS = [
+  'Nicely done',
+  'Ka pai',
+  'Excellent',
+  'Brilliant',
+  'Good stuff',
+  'Tu meke',
+  'Sweet as',
+  'Awesome',
+  'Great job',
+  'Legend',
+  'Crushed it',
+  'On point',
+];
 
-  if (!hasAny) {
-    classInfoPreview.classList.add('hidden');
-    classInfoClass.textContent = '';
-    classInfoTeacher.textContent = '';
-    classInfoYear.textContent = '';
+function randomAffirmation() {
+  return POSITIVE_AFFIRMATIONS[
+    Math.floor(Math.random() * POSITIVE_AFFIRMATIONS.length)
+  ];
+}
+
+async function saveWrongList() {
+  if (!activeClassId) return;
+  const ids = Array.from(
+    new Set(
+      wrong
+        .map((w) => w?.student?.student_id)
+        .filter((id) => id !== undefined && id !== null)
+        .map((id) => `${id}`),
+    ),
+  );
+  try {
+    await callBridge('saveWrong', activeClassId, ids);
+  } catch (e) {
     return;
   }
-
-  classInfoClass.textContent = className;
-  classInfoTeacher.textContent = teacherCode;
-  classInfoYear.textContent = year;
-  classInfoPreview.classList.remove('hidden');
 }
+
+function setClassInfoPreview() {}
 
 if (instructionsToggle && instructionsDrawer) {
   instructionsToggle.addEventListener('click', () => {
@@ -204,11 +223,23 @@ function updateHud(progressIndex = currentIndex) {
   correctEl.textContent = `${correctCount}`;
 }
 
+function setAnswersDisabled(disabled) {
+  const buttons = answersEl.querySelectorAll('button');
+  buttons.forEach((btn) => {
+    btn.disabled = !!disabled;
+  });
+}
+
 function buildOptions(current) {
-  return buildOptionsWithCount(current, 4);
+  return buildOptionsWithCount(current, photosPerName);
 }
 
 function clampNamesCount(value) {
+  if (!Number.isFinite(value)) return 4;
+  return Math.max(2, Math.min(8, value));
+}
+
+function clampPhotosCount(value) {
   if (!Number.isFinite(value)) return 4;
   return Math.max(2, Math.min(8, value));
 }
@@ -256,6 +287,7 @@ async function showQuestion() {
     answersEl.classList.remove('photoGrid');
     promptTitleEl.textContent = '\u00A0';
     promptSubEl.textContent = '\u00A0';
+    if (quizClassNameEl) quizClassNameEl.classList.toggle('hidden', !activeClassName);
     photoEl.src = res.imagePath || current.photo_path || '';
 
     options.forEach((opt) => {
@@ -270,8 +302,9 @@ async function showQuestion() {
     nameTargetEl.classList.remove('hidden');
     nameTargetEl.textContent = fullName(current);
     answersEl.classList.add('photoGrid');
-    promptTitleEl.textContent = 'Find the student';
-    promptSubEl.textContent = 'tap the right photo';
+    promptTitleEl.textContent = '\u00A0';
+    promptSubEl.textContent = '\u00A0';
+    if (quizClassNameEl) quizClassNameEl.classList.add('hidden');
 
     options.forEach((opt) => {
       const btn = document.createElement('button');
@@ -292,6 +325,7 @@ async function showQuestion() {
 async function handleGuess(btn, picked, current) {
   if (lock) return;
   lock = true;
+  setAnswersDisabled(true);
 
   let res;
   try {
@@ -299,6 +333,7 @@ async function handleGuess(btn, picked, current) {
   } catch (e) {
     setToast('check failed', 'bad');
     lock = false;
+    setAnswersDisabled(false);
     return;
   }
   const correct = !!res?.correct;
@@ -313,16 +348,17 @@ async function handleGuess(btn, picked, current) {
       options.forEach((opt) => {
         if (opt === correctBtn) {
           opt.classList.add('correct');
+          opt.classList.add('good');
         } else {
           opt.classList.add('dim');
         }
       });
     }
-    setToast('yep. nice.', 'good');
+    setToast(randomAffirmation(), 'good');
     const score = res?.score || (await callBridge('getScore'));
     correctCount = score?.correct || 0;
     updateHud(currentIndex);
-    setTimeout(next, 350);
+    setTimeout(next, 900);
   } else {
     btn.classList.add('bad');
     if (mode === MODE.NAME_TO_PHOTO) {
@@ -333,6 +369,7 @@ async function handleGuess(btn, picked, current) {
       options.forEach((opt) => {
         if (opt === correctBtn) {
           opt.classList.add('correct');
+          opt.classList.add('good');
         } else {
           opt.classList.add('dim');
         }
@@ -365,14 +402,14 @@ function encouragement(pct) {
   return 'Rough start, but that’s the point. Run it again and you’ll jump heaps.';
 }
 
-function showResults() {
+async function showResults() {
   quizView.classList.add('hidden');
   endView.classList.remove('hidden');
   hudEl.classList.add('hidden');
   if (logoBadge) logoBadge.classList.add('hidden');
 
   const total = totalCount;
-  const pct = Math.round((correctCount / total) * 100);
+  const pct = total ? Math.round((correctCount / total) * 100) : 0;
 
   endStats.textContent = `Correct ${correctCount} out of ${total}. Accuracy ${pct}%. ${encouragement(pct)}`;
 
@@ -400,7 +437,8 @@ function showResults() {
     });
   }
 
-  postResults(pct, total, correctCount, mode);
+  await saveWrongList();
+  await postResults(pct, total, correctCount, mode);
 }
 
 function resetRun() {
@@ -434,7 +472,7 @@ function showProcessView() {
   if (logoBadge) logoBadge.classList.add('hidden');
   clearConfetti();
   classNameSection.classList.add('hidden');
-  setClassInfoPreview(null);
+  setClassInfoPreview();
   processReady = false;
   startBtn.disabled = true;
   startBtn.classList.remove('primaryBtn');
@@ -442,6 +480,8 @@ function showProcessView() {
   fileBtn.classList.remove('secondary');
   fileNameEl.textContent = 'No file chosen';
   selectedPdfPath = '';
+  quizFilter = 'full';
+  quizWrongIds = [];
   updateHud(0);
 }
 
@@ -459,7 +499,11 @@ function showModeView() {
 async function start() {
   hudEl.classList.remove('hidden');
   resetRun();
-  await callBridge('resetQuiz');
+  if (quizFilter === 'wrong') {
+    await callBridge('resetQuizWithIds', quizWrongIds || []);
+  } else {
+    await callBridge('resetQuiz');
+  }
   quizView.classList.remove('hidden');
   modeView.classList.add('hidden');
   endView.classList.add('hidden');
@@ -478,12 +522,14 @@ function goHome() {
   correctCount = 0;
   wrong = [];
   mode = null;
+  quizFilter = 'full';
+  quizWrongIds = [];
   setToast('', '');
   classNameInput.value = '';
   pdfInput.value = '';
   selectedPdfPath = '';
   classNameSection.classList.add('hidden');
-  setClassInfoPreview(null);
+  setClassInfoPreview();
   processBtn.disabled = true;
   processReady = false;
   startBtn.disabled = true;
@@ -519,8 +565,24 @@ function renderClasses() {
 
     const playBtn = document.createElement('button');
     playBtn.className = 'smallBtn primaryBtn';
-    playBtn.textContent = 'Start';
-    playBtn.onclick = () => playClass(c.class_id);
+    playBtn.textContent = c.has_results ? 'Full Class' : 'Start Quiz';
+    playBtn.onclick = () => playClass(c.class_id, { onlyWrong: false });
+
+    let wrongBtn = null;
+    if (c.has_results) {
+      wrongBtn = document.createElement('button');
+      wrongBtn.className = 'smallBtn primaryBtn';
+      wrongBtn.textContent = 'Only Wrong';
+      wrongBtn.disabled = !c.wrong_count;
+      wrongBtn.onclick = () => playClass(c.class_id, { onlyWrong: true });
+    }
+
+    const renameBtn = document.createElement('button');
+    renameBtn.className = 'smallBtn moreBtn';
+    renameBtn.textContent = 'Rename';
+    renameBtn.onclick = () => {
+      openRenameModal(c);
+    };
 
     const deleteBtn = document.createElement('button');
     deleteBtn.className = 'smallBtn dangerBtn';
@@ -553,6 +615,8 @@ function renderClasses() {
     };
 
     actions.appendChild(playBtn);
+    if (wrongBtn) actions.appendChild(wrongBtn);
+    actions.appendChild(renameBtn);
     actions.appendChild(deleteBtn);
     actions.appendChild(dotsBtn);
 
@@ -565,7 +629,12 @@ function renderClasses() {
 function openConfirmModal({ title, body, confirmText, danger, onConfirm }) {
   pendingAction = { onConfirm };
   modalTitle.textContent = title || '';
-  modalBody.textContent = body || '';
+  if (typeof body === 'string') {
+    modalBody.textContent = body || '';
+  } else {
+    modalBody.innerHTML = '';
+    if (body) modalBody.appendChild(body);
+  }
   modalConfirmBtn.textContent = confirmText || 'Confirm';
   modalCancelBtn.textContent = 'Cancel';
   if (danger) {
@@ -580,6 +649,39 @@ function openConfirmModal({ title, body, confirmText, danger, onConfirm }) {
   modalOverlay.setAttribute('aria-hidden', 'false');
   const focusTarget = modalConfirmBtn || modalCancelBtn;
   if (focusTarget) focusTarget.focus();
+}
+
+function openRenameModal(classItem) {
+  const input = document.createElement('input');
+  input.className = 'inputField';
+  input.type = 'text';
+  input.placeholder = 'Class name';
+  input.value = classItem?.class_name || '';
+  const wrapper = document.createElement('div');
+  wrapper.appendChild(input);
+  openConfirmModal({
+    title: 'Rename class',
+    body: wrapper,
+    confirmText: 'Save',
+    danger: false,
+    onConfirm: async () => {
+      const nextName = input.value.trim();
+      if (!nextName) {
+        setProcessToast('class name is required', 'bad');
+        return;
+      }
+      const res = await callBridge('renameClass', classItem.class_id, nextName);
+      if (!res?.ok) {
+        setProcessToast('rename failed', 'bad');
+        return;
+      }
+      refreshClasses();
+    },
+  });
+  setTimeout(() => {
+    input.focus();
+    input.select();
+  }, 0);
 }
 
 function openSettingsModal() {
@@ -598,6 +700,19 @@ function openSettingsModal() {
         value="${namesPerPhoto}"
       />
     </div>
+    <div class="settingsRow">
+      <div>How many photos listed per name?</div>
+      <div class="settingsValue" id="photosCountValue">${photosPerName}</div>
+      <input
+        id="photosCountRange"
+        class="settingsRange"
+        type="range"
+        min="2"
+        max="8"
+        step="1"
+        value="${photosPerName}"
+      />
+    </div>
   `;
   modalConfirmBtn.textContent = 'Save';
   modalConfirmBtn.classList.remove('dangerBtn');
@@ -610,6 +725,13 @@ function openSettingsModal() {
       const value = clampNamesCount(Number(range?.value || namesPerPhoto));
       namesPerPhoto = value;
       if (valueEl) valueEl.textContent = `${value}`;
+      const photosRange = document.getElementById('photosCountRange');
+      const photosValueEl = document.getElementById('photosCountValue');
+      const photosValue = clampPhotosCount(
+        Number(photosRange?.value || photosPerName),
+      );
+      photosPerName = photosValue;
+      if (photosValueEl) photosValueEl.textContent = `${photosValue}`;
     },
   };
   const range = document.getElementById('namesCountRange');
@@ -618,6 +740,14 @@ function openSettingsModal() {
     range.addEventListener('input', () => {
       const value = clampNamesCount(Number(range.value));
       valueEl.textContent = `${value}`;
+    });
+  }
+  const photosRange = document.getElementById('photosCountRange');
+  const photosValueEl = document.getElementById('photosCountValue');
+  if (photosRange && photosValueEl) {
+    photosRange.addEventListener('input', () => {
+      const value = clampPhotosCount(Number(photosRange.value));
+      photosValueEl.textContent = `${value}`;
     });
   }
   lastFocusedEl = document.activeElement;
@@ -649,12 +779,19 @@ async function loadClassStudents(classId) {
   students = (await callBridge('getStudents', classId)) || [];
 }
 
-async function playClass(classId) {
+async function playClass(classId, options = {}) {
   try {
     activeClassId = classId;
     const picked = classes.find((c) => c.class_id === classId);
     setActiveClassName(picked?.class_name || '');
     await loadClassStudents(classId);
+    if (options.onlyWrong) {
+      quizFilter = 'wrong';
+      quizWrongIds = (await callBridge('getWrongIds', classId)) || [];
+    } else {
+      quizFilter = 'full';
+      quizWrongIds = [];
+    }
     showModeView();
   } catch (e) {
     setUploadToast('could not load class', 'bad');
@@ -674,7 +811,11 @@ async function postResults(accuracy, total, correct, modeValue) {
 
 restartBtn.onclick = async () => {
   resetRun();
-  await callBridge('resetQuiz');
+  if (quizFilter === 'wrong') {
+    await callBridge('resetQuizWithIds', quizWrongIds || []);
+  } else {
+    await callBridge('resetQuiz');
+  }
   showModeView();
 };
 
@@ -695,7 +836,7 @@ async function init() {
     selectedPdfPath = '';
     setProcessToast('', '');
     classNameSection.classList.add('hidden');
-    setClassInfoPreview(null);
+    setClassInfoPreview();
     processBtn.disabled = true;
     processReady = false;
     startBtn.disabled = true;
@@ -903,18 +1044,16 @@ if (settingsBtn) {
 
     try {
       const data = await callBridge('suggestName', selectedPdfPath);
-      const parts = data?.parts || {};
       const suggestion =
         (data?.suggestion || '').trim() ||
-        [parts.class_name, parts.teacher_code, parts.year].filter(Boolean).join('-') ||
         fallback;
       classNameInput.value = suggestion;
-      setClassInfoPreview(parts);
+      setClassInfoPreview();
       classNameSection.classList.remove('hidden');
     } catch (e2) {
       classNameSection.classList.add('hidden');
       classNameInput.value = '';
-      setClassInfoPreview(null);
+      setClassInfoPreview();
       setProcessToast(
         'error processing pdf. Make sure you selected a Photos class list PDF from Kamar.',
         'bad',

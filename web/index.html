@@ -27,10 +27,7 @@
         <section class="stage">
           <div id="homeView">
             <div class="homeHeader">
-              <div>
-                <div class="promptTitle">Classes</div>
-                <div class="promptSub">Pick a class or process a new one</div>
-              </div>
+              <div></div>
               <button id="settingsBtn" class="gearBtn" aria-label="Settings">
                 <img src="../images/gear.png" alt="" />
               </button>
@@ -38,6 +35,7 @@
             <button id="createClassBtn" class="primaryBtn">
               Create / Process a class
             </button>
+            <div class="promptTitle homeClassesTitle">Classes</div>
 
             <div id="classList" class="classList"></div>
           </div>
@@ -55,35 +53,38 @@
               </button>
               <div id="instructionsDrawer" class="instructionsDrawer hidden">
                 <ol class="instructionList">
-                <li>
-                  In Kamar, go to <b>Teachers &gt; Details</b>.
-                  <img
-                    src="instructions/step_1.png"
-                    alt="Kamar Teachers Details"
-                  />
-                </li>
-                <li>
-                  Click the <b>Class Lists</b> tab.
-                  <img
-                    src="instructions/step_2.png"
-                    alt="Kamar Class Lists tab"
-                  />
-                </li>
-                <li>
-                  Click the name of the desired class.
-                  <img
-                    src="instructions/step_3.png"
-                    alt="Kamar class list selection"
-                  />
-                </li>
-                <li>
-                  Click <b>Actions &gt; Photos (Small, Medium, Large, or Extra
-                  Large)</b>.
-                  <img
-                    src="instructions/step_4.png"
-                    alt="Kamar Actions Photos Medium"
-                  />
-                </li>
+                  <li>
+                    In Kamar, go to <b>Teachers &gt; Details</b>.
+                    <img
+                      src="instructions/step_1.png"
+                      alt="Kamar Teachers Details"
+                    />
+                  </li>
+                  <li>
+                    Click the <b>Class Lists</b> tab.
+                    <img
+                      src="instructions/step_2.png"
+                      alt="Kamar Class Lists tab"
+                    />
+                  </li>
+                  <li>
+                    Click the name of the desired class.
+                    <img
+                      src="instructions/step_3.png"
+                      alt="Kamar class list selection"
+                    />
+                  </li>
+                  <li>
+                    Click
+                    <b
+                      >Actions &gt; Photos (Small, Medium, Large, or Extra
+                      Large)</b
+                    >.
+                    <img
+                      src="instructions/step_4.png"
+                      alt="Kamar Actions Photos Medium"
+                    />
+                  </li>
                 </ol>
               </div>
             </div>
@@ -106,14 +107,6 @@
 
             <div id="classNameSection" class="hidden">
               <div class="nameLabel">Name this class</div>
-              <div id="classInfoPreview" class="classInfoPreview hidden">
-                <div class="classInfoTitle">Detected</div>
-                <div class="classInfoLine">
-                  <span id="classInfoClass" data-label="Class"></span>
-                  <span id="classInfoTeacher" data-label="Teacher"></span>
-                  <span id="classInfoYear" data-label="Year"></span>
-                </div>
-              </div>
               <input
                 id="classNameInput"
                 class="inputField"
@@ -136,16 +129,29 @@
 
           <div id="modeView" class="hidden">
             <div class="promptTitle">Choose quiz type</div>
-            <div class="promptSub">Pick how you want to practice</div>
 
             <div class="modeButtons">
               <button id="modePhotoName" class="modeBtn">
-                <div class="modeMain">Photo → Name</div>
-                <div class="modeSub">See a photo, pick the name</div>
+                <img
+                  class="modeIcon"
+                  src="../images/photo-to-names.png"
+                  alt=""
+                />
+                <div class="modeText">
+                  <div class="modeMain">Photo → Names</div>
+                  <div class="modeSub">See a photo, pick the name</div>
+                </div>
               </button>
               <button id="modeNamePhoto" class="modeBtn">
-                <div class="modeMain">Name → Photo</div>
-                <div class="modeSub">See a name, pick the photo</div>
+                <img
+                  class="modeIcon"
+                  src="../images/name-to-photos.png"
+                  alt=""
+                />
+                <div class="modeText">
+                  <div class="modeMain">Name → Photos</div>
+                  <div class="modeSub">See a name, pick the photo</div>
+                </div>
               </button>
             </div>
             <button id="backToHomeFromMode" class="homeBtn">Home</button>

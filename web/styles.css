@@ -111,7 +111,7 @@ body {
   margin: 0 auto;
 }
 #photo {
-  height: min(52vh, 420px);
+  height: clamp(240px, 46vh, 380px);
   object-fit: cover;
   display: block;
   transform: scale(1.02);
@@ -141,7 +141,7 @@ body {
 }
 .nameTarget {
   margin-top: 10px;
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 900;
 }
 .homeHeader {
@@ -149,6 +149,10 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.homeClassesTitle {
+  margin-top: 14px;
+  padding-top: 6px;
 }
 .gearBtn {
   width: 44px;
@@ -222,12 +226,13 @@ body {
   font-size: 13px;
 }
 .nameLabel {
-  font-size: 12px;
+  font-size: 16px;
   letter-spacing: 0.3px;
   text-transform: uppercase;
   color: var(--muted);
   font-weight: 800;
   margin-top: 12px;
+  padding-top: 6px;
 }
 .classInfoPreview {
   margin-top: 8px;
@@ -265,11 +270,27 @@ body {
   width: 100%;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid var(--stroke);
+  border: 2px solid #cbd5f5;
   font-size: 16px;
   font-weight: 800;
-  background: #ffffff;
+  background: #f8fafc;
   color: var(--text);
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+#classNameInput {
+  margin-bottom: 12px;
+}
+.inputField::placeholder {
+  color: #94a3b8;
+  font-weight: 700;
+}
+.inputField:focus {
+  outline: none;
+  border-color: #60a5fa;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 4px #93c5fd55,
+    inset 0 1px 0 #ffffff;
 }
 #classNameSection .wideBtn + .wideBtn {
   margin-top: 10px;
@@ -347,6 +368,7 @@ body {
   align-items: center;
   gap: 10px;
   position: relative;
+  flex-wrap: wrap;
 }
 .cardActions .dangerBtn {
   display: none;
@@ -355,7 +377,13 @@ body {
   border-color: #ef444455;
   box-shadow: 0 10px 20px #ef444433;
 }
+.cardActions .moreBtn {
+  display: none;
+}
 .cardActions.reveal .dangerBtn {
+  display: inline-flex;
+}
+.cardActions.reveal .moreBtn {
   display: inline-flex;
 }
 .cardActions .smallBtn {
@@ -462,6 +490,26 @@ body {
 .modeBtn {
   text-align: left;
   padding: 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  box-shadow: 0 12px 24px #00000010;
+}
+.modeBtn:hover {
+  background: #f5f7fb;
+}
+.modeIcon {
+  width: 82px;
+  height: 60px;
+  object-fit: contain;
+}
+.modeText {
+  display: grid;
+  gap: 4px;
 }
 .modeMain {
   font-size: 20px;
@@ -495,39 +543,76 @@ body {
   cursor: pointer;
   box-shadow: 0 10px 20px #00000012;
 }
+.quizBottomLeft {
+  position: sticky;
+  bottom: 12px;
+}
 
 .answers {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
+  justify-items: center;
 }
 .answers.photoGrid button {
-  padding: 10px;
+  padding: 4px;
+  border-radius: 16px;
+  border: 1px solid #cbd5f5;
+  background: transparent;
+  box-shadow: none;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.08s ease;
+}
+.answers.photoGrid button:hover {
+  border-color: #94b5f7;
+  background: #edf2fb;
+  box-shadow: inset 0 0 0 1px #94b5f7;
+}
+.answers.photoGrid button:hover img {
+  filter: brightness(1.06);
+}
+.answers:not(.photoGrid) button:hover {
+  background: #f8fafc;
+  box-shadow: inset 0 2px 6px #00000012;
+  transform: translateY(1px);
 }
 
 .photoOption {
   display: grid;
-  gap: 8px;
+  gap: 0;
   text-align: left;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .photoOption img {
   width: 100%;
-  height: min(22vh, 190px);
-  object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid var(--stroke);
+  height: auto;
+  max-width: 100%;
+  max-height: clamp(140px, 24vh, 220px);
+  object-fit: contain;
+  border-radius: 14px;
+  border: 1px solid #cbd5f5;
+  background: #ffffff;
+  padding: 0;
+  display: block;
+  margin: 0;
 }
 .photoOption.dim img {
   filter: grayscale(1) brightness(1.05) contrast(0.9);
   opacity: 0.55;
 }
 .photoOption.correct {
-  border-color: var(--bad);
-  box-shadow: 0 0 0 4px #ff4d4d33 inset;
+  border-color: var(--good);
+  box-shadow: 0 0 0 4px #22c55e33 inset;
 }
 .photoOption.correct img {
-  border-color: var(--bad);
-  box-shadow: 0 0 0 4px #ff4d4d33;
+  border-color: var(--good);
+  box-shadow: 0 0 0 4px #22c55e33;
 }
 .tileHint {
   font-size: 12px;
@@ -556,10 +641,12 @@ button.primaryBtn {
   box-shadow: 0 12px 30px #2563eb33;
 }
 button.primaryBtn:hover {
-  filter: brightness(1.08);
+  filter: none;
+  background: linear-gradient(135deg, #2fa8ea, #1f58dd);
 }
 button:hover {
-  filter: brightness(1.12);
+  filter: none;
+  background: #f5f7fb;
 }
 button:active {
   transform: scale(0.98);
